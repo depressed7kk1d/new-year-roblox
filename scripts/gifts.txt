@@ -1,0 +1,273 @@
+-- ПОДАРКИ
+-- Скрипт находит на карте всё с именем Gift, считает подарки
+-- и запускает салют, когда собраны все.
+-- Положи этот скрипт в ServerScriptService.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+local Debris = game:GetService("Debris")
+
+local GIFT_NAME = "Gift"       -- так должны называться подарки
+local SCORE_NAME = "Подарки"   -- название счёта в таблице игроков
+local RESTART_TIME = 20        -- через сколько секунд после победы игра начнётся заново
+
+-- 1. Ищем подарки на карте
+local gifts = {}
+for _, object in ipairs(workspace:GetDescendants()) do
+    local isGift = object.Name == GIFT_NAME and (object:IsA("BasePart") or object:IsA("Model"))
+    if isGift and not object:FindFirstAncestor(GIFT_NAME) then
+        table.insert(gifts, object)
+    end
+end
+
+local total = #gifts     -- сколько подарков всего
+local found = 0          -- сколько уже найдено
+local taken = {}         -- какие подарки уже собраны
+local homes = {}         -- где каждый подарок лежал
+
+workspace:SetAttribute("GiftsLeft", total)
+if total == 0 then
+    warn("Подарки не найдены! Назови детали или модели именем " .. GIFT_NAME)
+end
+
+-- 2. Счётчик вверху экрана
+local function getCounter(player)
+    local playerGui = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 5)
+    if not playerGui then
+        return nil
+    end
+    local gui = playerGui:FindFirstChild("GiftCounter")
+    if not gui then
+        gui = Instance.new("ScreenGui")
+        gui.Name = "GiftCounter"
+        gui.ResetOnSpawn = false
+
+        local label = Instance.new("TextLabel")
+        label.Name = "Label"
+        label.AnchorPoint = Vector2.new(0.5, 0)
+        label.Position = UDim2.new(0.5, 0, 0, 12)
+        label.Size = UDim2.new(0, 300, 0, 50)
+        label.BackgroundColor3 = Color3.fromRGB(15, 106, 75)
+        label.BackgroundTransparency = 0.15
+        label.TextColor3 = Color3.new(1, 1, 1)
+        label.Font = Enum.Font.GothamBold
+        label.TextScaled = true
+        label.Parent = gui
+
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 14)
+        corner.Parent = label
+
+        gui.Parent = playerGui
+    end
+    return gui:FindFirstChild("Label")
+end
+
+local function updateCounter(player)
+    local label = getCounter(player)
+    if label then
+        if total == 0 then
+            label.Text = "Нет подарков с именем Gift"
+        else
+            label.Text = "Подарки: " .. found .. " / " .. total
+        end
+    end
+end
+
+local function updateAllCounters()
+    for _, player in ipairs(Players:GetPlayers()) do
+        updateCounter(player)
+    end
+end
+
+-- 3. Большая надпись на экране
+local function showMessage(text, seconds)
+    for _, player in ipairs(Players:GetPlayers()) do
+        local playerGui = player:FindFirstChildOfClass("PlayerGui")
+        if playerGui then
+            local gui = Instance.new("ScreenGui")
+            gui.Name = "GiftMessage"
+            gui.ResetOnSpawn = false
+
+            local label = Instance.new("TextLabel")
+            label.AnchorPoint = Vector2.new(0.5, 0.5)
+            label.Position = UDim2.new(0.5, 0, 0.3, 0)
+            label.Size = UDim2.new(0.7, 0, 0.16, 0)
+            label.BackgroundColor3 = Color3.fromRGB(217, 43, 68)
+            label.BackgroundTransparency = 0.1
+            label.TextColor3 = Color3.new(1, 1, 1)
+            label.Font = Enum.Font.GothamBold
+            label.TextScaled = true
+            label.Text = text
+            label.Parent = gui
+
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0, 18)
+            corner.Parent = label
+
+            gui.Parent = playerGui
+            Debris:AddItem(gui, seconds)
+        end
+    end
+end
+
+-- 4. Вспышка салюта
+local function firework(position, amount)
+    local part = Instance.new("Part")
+    part.Name = "Firework"
+    part.Size = Vector3.new(1, 1, 1)
+    part.Transparency = 1
+    part.Anchored = true
+    part.CanCollide = false
+    part.CanTouch = false
+    part.CanQuery = false
+    part.Position = position
+
+    local color = Color3.fromHSV(math.random(), 0.8, 1)
+
+    local sparks = Instance.new("ParticleEmitter")
+    sparks.Color = ColorSequence.new(color)
+    sparks.LightEmission = 1
+    sparks.Size = NumberSequence.new(0.9, 0)
+    sparks.Lifetime = NumberRange.new(1, 1.8)
+    sparks.Speed = NumberRange.new(18, 30)
+    sparks.SpreadAngle = Vector2.new(180, 180)
+    sparks.Acceleration = Vector3.new(0, -12, 0)
+    sparks.Drag = 1.5
+    sparks.Rate = amount
+    sparks.Parent = part
+
+    local flash = Instance.new("PointLight")
+    flash.Color = color
+    flash.Brightness = 4
+    flash.Range = 40
+    flash.Parent = part
+
+    part.Parent = workspace
+
+    task.delay(0.3, function()
+        sparks.Enabled = false
+        flash.Enabled = false
+    end)
+    Debris:AddItem(part, 3)
+end
+
+-- 5. Таблица игроков
+local function getScore(player)
+    local stats = player:FindFirstChild("leaderstats")
+    return stats and stats:FindFirstChild(SCORE_NAME)
+end
+
+local function addPlayer(player)
+    if not player:FindFirstChild("leaderstats") then
+        local stats = Instance.new("Folder")
+        stats.Name = "leaderstats"
+
+        local score = Instance.new("IntValue")
+        score.Name = SCORE_NAME
+        score.Value = 0
+        score.Parent = stats
+
+        stats.Parent = player
+    end
+    updateCounter(player)
+end
+
+-- 6. Победа: поздравление, салют, потом игра начинается заново
+local function win()
+    showMessage("Все подарки найдены! С Новым годом!", 8)
+
+    local finish = os.clock() + RESTART_TIME
+    while os.clock() < finish do
+        for _, player in ipairs(Players:GetPlayers()) do
+            local character = player.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if root then
+                local offset = Vector3.new(math.random(-40, 40), math.random(20, 45), math.random(-40, 40))
+                firework(root.Position + offset, 300)
+            end
+        end
+        task.wait(0.4)
+    end
+
+    for _, gift in ipairs(gifts) do
+        gift.Parent = homes[gift]
+        taken[gift] = false
+    end
+    found = 0
+    for _, player in ipairs(Players:GetPlayers()) do
+        local score = getScore(player)
+        if score then
+            score.Value = 0
+        end
+    end
+    workspace:SetAttribute("GiftsLeft", total)
+    updateAllCounters()
+    showMessage("Подарки снова спрятались. Найди их ещё раз!", 4)
+end
+
+-- 7. Игрок коснулся подарка
+local function collect(gift, hit)
+    if taken[gift] then
+        return
+    end
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local player = character and Players:GetPlayerFromCharacter(character)
+    if not player then
+        return
+    end
+
+    taken[gift] = true
+    found = found + 1
+
+    local position = gift:GetPivot().Position
+    gift.Parent = ServerStorage
+    firework(position, 80)
+
+    local score = getScore(player)
+    if score then
+        score.Value = score.Value + 1
+    end
+
+    workspace:SetAttribute("GiftsLeft", total - found)
+    updateAllCounters()
+
+    if found == total then
+        win()
+    end
+end
+
+-- 8. Готовим подарки: закрепляем и ждём касания
+for _, gift in ipairs(gifts) do
+    homes[gift] = gift.Parent
+    taken[gift] = false
+
+    local parts = gift:GetDescendants()
+    if gift:IsA("BasePart") then
+        table.insert(parts, gift)
+    end
+    for _, part in ipairs(parts) do
+        if part:IsA("BasePart") then
+            part.Anchored = true
+            part.CanCollide = false
+            part.Touched:Connect(function(hit)
+                collect(gift, hit)
+            end)
+        end
+    end
+end
+
+-- 9. Подарки крутятся
+RunService.Heartbeat:Connect(function(dt)
+    for _, gift in ipairs(gifts) do
+        if not taken[gift] then
+            gift:PivotTo(gift:GetPivot() * CFrame.Angles(0, math.rad(90) * dt, 0))
+        end
+    end
+end)
+
+Players.PlayerAdded:Connect(addPlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+    task.spawn(addPlayer, player)
+end

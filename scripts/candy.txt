@@ -1,0 +1,49 @@
+-- КОНФЕТА-УСКОРИТЕЛЬ
+-- Кто коснётся детали с именем Candy, тот на время
+-- бегает быстрее и прыгает выше.
+-- Положи этот скрипт в ServerScriptService.
+
+local CANDY_NAME = "Candy"   -- так должны называться конфеты
+local BOOST_TIME = 8         -- сколько секунд действует ускорение
+
+local boosted = {}
+
+local function onTouch(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or boosted[humanoid] then
+        return
+    end
+
+    boosted[humanoid] = true
+    humanoid.WalkSpeed = 32
+    humanoid.JumpPower = 80
+    humanoid.JumpHeight = 16
+
+    task.wait(BOOST_TIME)
+
+    humanoid.WalkSpeed = 16
+    humanoid.JumpPower = 50
+    humanoid.JumpHeight = 7.2
+    boosted[humanoid] = nil
+end
+
+local count = 0
+for _, object in ipairs(workspace:GetDescendants()) do
+    if object.Name == CANDY_NAME then
+        if object:IsA("BasePart") then
+            object.Touched:Connect(onTouch)
+            count = count + 1
+        end
+        for _, part in ipairs(object:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.Touched:Connect(onTouch)
+                count = count + 1
+            end
+        end
+    end
+end
+
+if count == 0 then
+    warn("Конфеты не найдены! Назови деталь именем " .. CANDY_NAME)
+end

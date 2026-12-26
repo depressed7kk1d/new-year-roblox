@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пропавшие подарки. Новогодняя игра в Roblox Studio</title>
+<meta name="description" content="Пошаговая инструкция для урока: новогодняя игра в Roblox Studio за 60 минут. Готовые скрипты, галочки, таймер и подсказки.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Onest:wght@400;500;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Макет: ночное небо с играбельной сценой, под ним липкая гирлянда прогресса,
+     дальше одна колонка пронумерованных карточек-шагов на снежном фоне. */
+  --night: #0b1d33;
+  --night-2: #173a60;
+  --spruce: #0f6a4b;
+  --snow: #eef3f8;
+  --paper: #ffffff;
+  --ink: #142230;
+  --ink-soft: #4d6072;
+  --line: #d3dee8;
+  --berry: #d92b44;
+  --berry-deep: #a81c31;
+  --garland: #ffc233;
+  --ice: #4fb2ee;
+  --mint: #58d68d;
+  --font-display: 'Unbounded', 'Arial Black', 'Segoe UI', sans-serif;
+  --font-body: 'Onest', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+body {
+  margin: 0;
+  background: var(--snow);
+  color: var(--ink);
+  font: 400 17px/1.55 var(--font-body);
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+
+kbd {
+  font: 700 0.82em var(--font-mono);
+  background: #e9eff5;
+  border: 1px solid #c3d0dc;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+code {
+  font: 400 0.9em var(--font-mono);
+  background: #e9eff5;
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+/* ---------- Шапка со сценой ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #081627 0%, var(--night) 35%, var(--night-2) 100%);
+  color: #fff;
+}
+.hero-text {
+  position: relative;
+  z-index: 2;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 44px 20px 0;
+  display: grid;
+  gap: 16px;
+}
+.eyebrow {
+  font: 700 0.78rem var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--garland);
+}
+.hero h1 {
+  font-weight: 800;
+  font-size: clamp(2.1rem, 7vw, 4.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.hero h1 span { color: var(--garland); }
+.hero-lead { max-width: 60ch; font-size: 1.12rem; color: #d7e4f0; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 4px 0 0; padding: 0; }
+.facts li {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.demo {
+  position: relative;
+  z-index: 1;
+  max-width: 980px;
+  margin: 18px auto 0;
+}
+.demo svg { display: block; width: 100%; height: auto; position: relative; }
+/* на широких экранах снег и холм продолжаются до краёв окна */
+.demo::before, .demo::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 50vw;
+  height: 408.3px; /* высота сцены при ширине 980px */
+}
+.demo::before { right: calc(100% - 1px); background: linear-gradient(to top, var(--snow) 0 17%, #214f7c 17% 25%, transparent 25%); }
+.demo::after { left: calc(100% - 1px); background: linear-gradient(to top, var(--snow) 0 20.5%, #214f7c 20.5% 34.5%, transparent 34.5%); }
+.demo-hud {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 20px;
+  margin-bottom: -6px;
+  text-align: center;
+}
+.demo-counter {
+  background: rgba(15, 106, 75, 0.92);
+  border-radius: 12px;
+  padding: 6px 18px;
+  font: 700 1rem var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.demo-hint { font-size: 0.92rem; color: #cfe0ee; }
+.demo-win {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 34%;
+  transform: translate(-50%, -50%);
+  background: var(--berry);
+  border-radius: 16px;
+  padding: 14px 20px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+  width: min(92%, 430px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.demo-win strong { font: 700 1.05rem/1.25 var(--font-display); }
+.demo-win button {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  background: #fff;
+  color: var(--berry-deep);
+  font-weight: 700;
+}
+#hero-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.ground { fill: var(--snow); }
+.gift { cursor: pointer; transition: opacity 0.25s; }
+.gift .hit { fill: transparent; }
+.gift:focus { outline: none; }
+.gift:focus-visible .hit { stroke: #fff; stroke-width: 2; stroke-dasharray: 5 4; }
+.gift.taken { opacity: 0; pointer-events: none; }
+.tree-bulb { fill: #5b6672; }
+.tree-star { fill: #6b7785; }
+.won .tree-bulb { fill: var(--garland); }
+.won .tree-star { fill: var(--garland); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gift .box { animation: bob 2.2s ease-in-out infinite; }
+  .gift:nth-of-type(2n) .box { animation-delay: -0.8s; }
+  .gift:nth-of-type(3n) .box { animation-delay: -1.5s; }
+  @keyframes bob { 50% { transform: translateY(-5px); } }
+  .won .tree-bulb { animation: blink 1.2s steps(1) infinite; }
+  .won .tree-bulb:nth-of-type(2n) { animation-delay: -0.3s; }
+  .won .tree-bulb:nth-of-type(3n) { animation-delay: -0.6s; }
+  .won .tree-bulb:nth-of-type(5n) { animation-delay: -0.9s; }
+  @keyframes blink {
+    0% { fill: #ff5a6e; }
+    25% { fill: #ffc233; }
+    50% { fill: #58d68d; }
+    75% { fill: #4fb2ee; }
+  }
+  .bulb.pop { animation: pop 0.6s ease-out; }
+  @keyframes pop { 40% { transform: scale(1.45); } }
+}
+
+/* ---------- Гирлянда прогресса ---------- */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--night);
+  color: #fff;
+  border-bottom: 3px solid var(--spruce);
+}
+.bar-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 8px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.bulbs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  flex: 1 1 320px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.bulbs::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: #3a5876;
+}
+.bulb {
+  --c: #ff5a6e;
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 0.8rem var(--font-display);
+  text-decoration: none;
+  background: #1c3a59;
+  color: #a9bfd3;
+  border: 2px solid #3a5876;
+}
+.bulb:nth-child(4n+2) { --c: #ffc233; }
+.bulb:nth-child(4n+3) { --c: #58d68d; }
+.bulb:nth-child(4n+4) { --c: #4fb2ee; }
+.bulb.done {
+  background: var(--c);
+  border-color: var(--c);
+  color: #10202e;
+  box-shadow: 0 0 14px var(--c);
+}
+.bulb.now { outline: 2px dashed #fff; outline-offset: 3px; }
+.tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.score {
+  font: 700 0.9rem var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: #cfe6ff;
+  white-space: nowrap;
+}
+.timer { display: flex; align-items: center; gap: 8px; }
+.timer-plan { font-size: 0.82rem; color: #b9cbdc; }
+.timer-time {
+  font: 700 1.1rem var(--font-display);
+  font-variant-numeric: tabular-nums;
+  min-width: 4.2ch;
+}
+.timer button {
+  border: 0;
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  background: var(--garland);
+  color: #1c1503;
+}
+.timer .ghost { background: transparent; color: #cfe0ee; border: 1px solid #3a5876; padding: 6px 9px; }
+
+/* ---------- Основная колонка ---------- */
+main {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 30px 20px 70px;
+  display: grid;
+  gap: 26px;
+}
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 26px;
+  display: grid;
+  gap: 20px;
+}
+.intro h2 { font-size: 1.35rem; font-weight: 700; }
+.intro-grid { display: grid; gap: 22px; grid-template-columns: 1fr; }
+.rules { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+.rules li::marker { color: var(--berry); font-weight: 700; }
+
+/* Шаг */
+.step-head { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
+.step-num {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  background: var(--berry);
+  box-shadow: 0 6px 0 var(--berry-deep);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font: 800 2rem var(--font-display);
+}
+.step.done .step-num { background: var(--spruce); box-shadow: 0 6px 0 #0a4a34; }
+.step-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.chip {
+  font: 700 0.74rem var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: #e9eff5;
+  color: var(--ink-soft);
+}
+.chip.status { background: #fff3d1; color: #6b4d00; }
+.step.done .chip.status { background: #dff3e9; color: #0a4a34; }
+.step h2 { font-size: clamp(1.3rem, 3.4vw, 1.75rem); font-weight: 700; line-height: 1.15; }
+.lead { margin-top: 8px; color: var(--ink-soft); max-width: 62ch; }
+
+.step-body { display: grid; gap: 22px; grid-template-columns: 1fr; }
+.side { display: grid; gap: 14px; align-content: start; }
+
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; counter-reset: todo; }
+.todo li { counter-increment: todo; }
+.todo label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 9px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.todo label:hover { background: #f3f7fb; }
+.todo input {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 1px 0 0;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #8598aa;
+  border-radius: 8px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+.todo input::after {
+  content: "";
+  width: 12px;
+  height: 7px;
+  border-left: 3px solid #fff;
+  border-bottom: 3px solid #fff;
+  transform: rotate(-45deg) translate(1px, -1px);
+  opacity: 0;
+}
+.todo input:checked { background: var(--spruce); border-color: var(--spruce); }
+.todo input:checked::after { opacity: 1; }
+.todo input:checked + span { color: var(--ink-soft); }
+.todo span { max-width: 62ch; }
+
+.note {
+  border-left: 4px solid var(--ice);
+  background: #eaf5fd;
+  border-radius: 0 12px 12px 0;
+  padding: 10px 14px;
+  font-size: 0.96rem;
+}
+.result {
+  border-left: 4px solid var(--spruce);
+  background: #e6f4ed;
+  border-radius: 0 12px 12px 0;
+  padding: 12px 16px;
+}
+.result b, .note b.t { font-family: var(--font-display); font-size: 0.82rem; display: block; margin-bottom: 2px; }
+
+.help { border: 1px solid var(--line); border-radius: 12px; }
+.help summary {
+  cursor: pointer;
+  padding: 11px 16px;
+  font-weight: 700;
+  color: var(--berry-deep);
+}
+.help ul { margin: 0; padding: 0 18px 14px 34px; display: grid; gap: 8px; }
+
+/* Мини-схема Studio */
+.studio { margin: 0; display: grid; gap: 6px; }
+.st-frame {
+  border: 2px solid #23364a;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #23364a;
+  display: grid;
+  gap: 2px;
+  font: 700 0.66rem var(--font-mono);
+  color: #b9c7d4;
+}
+.st-ribbon { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; background: #2f455c; }
+.st-btn { padding: 3px 7px; border-radius: 5px; background: #3d566f; }
+.st-main { display: grid; grid-template-columns: 1fr 1.6fr 1.15fr; gap: 2px; height: 108px; }
+.st-right { display: grid; grid-template-rows: 1fr 1fr; gap: 2px; }
+.st-pane { background: #2f455c; display: grid; place-items: center; text-align: center; padding: 2px; }
+.st-view { background: #b8d4ea; color: #2f455c; }
+.studio .on { background: var(--garland); color: #1c1503; box-shadow: inset 0 0 0 2px var(--berry); }
+.studio figcaption { font-size: 0.86rem; color: var(--ink-soft); }
+
+/* Мини-Explorer */
+.tree-mock {
+  border: 2px solid #23364a;
+  border-radius: 10px;
+  background: #2f455c;
+  color: #d5e0ea;
+  font: 400 0.8rem var(--font-mono);
+  padding: 8px 10px 10px;
+}
+.tree-mock .tm-title { font-weight: 700; color: #9fb3c6; margin-bottom: 4px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.tree-mock ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tree-mock ul ul { padding-left: 16px; margin-top: 2px; }
+.tree-mock li > span { display: inline-block; padding: 1px 6px; border-radius: 5px; }
+.tree-mock .hl > span { background: var(--garland); color: #1c1503; font-weight: 700; }
+.tree-mock .plus { background: var(--berry) !important; color: #fff !important; margin-left: 4px; }
+.tree-mock .scr > span { color: #9be3bd; }
+
+/* Викторина */
+.quiz { background: #fff8e3; border: 1px solid #f0d78e; border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+.quiz-q { font-weight: 700; }
+.quiz-q small { display: block; font: 700 0.72rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: #8a6400; margin-bottom: 2px; }
+.quiz-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.quiz-opts button {
+  border: 2px solid #d9c27a;
+  background: #fff;
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.quiz-opts button:hover { border-color: #b8962e; }
+.quiz-opts button.right { background: var(--spruce); border-color: var(--spruce); color: #fff; }
+.quiz-opts button.wrong { background: #fde3e7; border-color: var(--berry); color: var(--berry-deep); }
+.quiz-fb { min-height: 1.5em; font-size: 0.96rem; }
+
+/* Код */
+.code { border-radius: 14px; overflow: hidden; background: #0d1b2b; color: #e3ecf5; }
+.code-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #142a41;
+}
+.code-name { font: 700 0.9rem var(--font-mono); }
+.code-name small { display: block; font-weight: 400; color: #9fb6cc; font-size: 0.78rem; }
+.code-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.code-actions a { font-size: 0.85rem; color: #9fc6ea; }
+.copy {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 18px;
+  background: var(--garland);
+  color: #1c1503;
+  font-weight: 700;
+  box-shadow: 0 4px 0 #b88400;
+}
+.copy:active { transform: translateY(2px); box-shadow: 0 2px 0 #b88400; }
+.copy.ok { background: var(--mint); box-shadow: 0 4px 0 #2b9a5c; }
+.code pre {
+  margin: 0;
+  padding: 14px;
+  max-height: 300px;
+  overflow: auto;
+  font: 400 0.82rem/1.55 var(--font-mono);
+  tab-size: 4;
+}
+.code pre code { background: none; padding: 0; border-radius: 0; font: inherit; }
+.code .cm { color: #7fc39f; }
+.code-status { padding: 0 14px 12px; font-size: 0.9rem; color: #bfe8d2; min-height: 1.4em; }
+
+/* Бонусы */
+.bonus-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.bonus {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  background: #f8fbfd;
+}
+.bonus h3 { font-size: 1rem; font-weight: 700; }
+.bonus p { font-size: 0.96rem; }
+.bonus .todo label { padding: 6px 0; }
+.bonus-wide { grid-column: 1 / -1; }
+
+/* Диплом */
+.finish { background: var(--night); color: #fff; border-color: var(--night); position: relative; overflow: hidden; }
+.finish h2 { font-size: 1.5rem; font-weight: 700; }
+.finish-lock { color: #c8d8e7; }
+.diploma {
+  position: relative;
+  z-index: 1;
+  background: #fffdf5;
+  color: var(--ink);
+  border: 3px double #c99a1e;
+  border-radius: 14px;
+  padding: 26px 20px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+.diploma .d-top { font: 700 0.76rem var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: #8a6400; }
+.diploma .d-name { font: 800 clamp(1.4rem, 5vw, 2.3rem)/1.1 var(--font-display); color: var(--berry); overflow-wrap: anywhere; }
+.diploma .d-meta { font-size: 0.9rem; color: var(--ink-soft); }
+.locked .diploma { opacity: 0.45; filter: grayscale(0.6); }
+.name-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; position: relative; z-index: 1; }
+.name-row label { font-weight: 700; }
+.name-row input {
+  font: inherit;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 2px solid #3a5876;
+  background: #fff;
+  color: var(--ink);
+  min-width: 0;
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+.name-row button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 16px;
+  background: var(--garland);
+  color: #1c1503;
+  font-weight: 700;
+}
+#finish-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+/* Учителю */
+.teacher summary { cursor: pointer; font: 700 1.05rem var(--font-display); }
+.teacher-body { display: grid; gap: 14px; margin-top: 16px; }
+.teacher h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; }
+.teacher ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 420px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+
+footer { max-width: 940px; margin: 0 auto; padding: 0 20px 50px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; color: var(--ink-soft); font-size: 0.9rem; }
+footer button { border: 1px solid #b7c5d2; background: transparent; border-radius: 10px; padding: 8px 14px; color: var(--ink-soft); }
+
+@media (min-width: 840px) {
+  .step-body { grid-template-columns: minmax(0, 1fr) 290px; }
+  .intro-grid { grid-template-columns: minmax(0, 1fr) 290px; }
+}
+@media (max-width: 520px) {
+  body { font-size: 16px; }
+  .card { padding: 18px; }
+  .step-head { gap: 12px; }
+  .step-num { width: 52px; height: 52px; font-size: 1.5rem; }
+  .bulb { width: 30px; height: 30px; font-size: 0.7rem; }
+  .bulbs { gap: 7px; }
+  .timer-plan { display: none; }
+  .demo-hint { font-size: 0.8rem; }
+  .demo-counter { font-size: 0.85rem; padding: 4px 12px; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Roblox Studio · проект на один урок</p>
+    <h1>Пропавшие <span>подарки</span></h1>
+    <p class="hero-lead">Метель разбросала подарки Деда Мороза по снежной деревне. Игрок ищет их все. Когда найден последний, на ёлке загорается гирлянда и начинается салют. Эту игру ты сделаешь сам.</p>
+    <ul class="facts">
+      <li>60 минут</li>
+      <li>7 шагов и бонусы</li>
+      <li>3 готовых скрипта</li>
+      <li>код писать не нужно</li>
+    </ul>
+  </div>
+
+  <div class="demo" id="demo">
+    <div class="demo-hud">
+      <div class="demo-counter" aria-live="polite">Подарки: <span id="demo-count">0 / 5</span></div>
+      <div class="demo-hint" id="demo-hint">Так работает игра. Найди на картинке 5 подарков и нажми на них.</div>
+    </div>
+    <div class="demo-win" id="demo-win" hidden>
+      <strong>Все подарки найдены! С Новым годом!</strong>
+      <button type="button" id="demo-again">Сыграть ещё раз</button>
+    </div>
+
+    <svg viewBox="0 0 960 400" role="group" aria-label="Мини-игра: снежная деревня с ёлкой, домиками и пятью спрятанными подарками">
+      <circle cx="830" cy="74" r="34" fill="#fdf3c4"/>
+      <g fill="#ffffff" opacity="0.8">
+        <rect x="90" y="60" width="4" height="4"/><rect x="210" y="110" width="3" height="3"/>
+        <rect x="330" y="50" width="4" height="4"/><rect x="610" y="70" width="3" height="3"/>
+        <rect x="700" y="40" width="4" height="4"/><rect x="900" y="150" width="3" height="3"/>
+        <rect x="40" y="160" width="3" height="3"/><rect x="560" y="130" width="3" height="3"/>
+      </g>
+      <path d="M0 300 Q 210 235 430 288 T 960 262 V400 H0Z" fill="#214f7c"/>
+
+      <!-- дальний домик -->
+      <rect x="585" y="258" width="92" height="66" fill="#6d3f29"/>
+      <polygon points="573,262 631,214 689,262" fill="#f4f8fb"/>
+      <rect x="618" y="282" width="24" height="22" fill="#ffd66b"/>
+
+      <path class="ground" d="M0 332 Q 240 300 480 326 T 960 318 V400 H0Z"/>
+
+      <!-- левый дом -->
+      <rect x="80" y="236" width="140" height="96" fill="#8f4e2f"/>
+      <polygon points="62,242 150,176 238,242" fill="#5d2f1c"/>
+      <polygon points="62,242 150,176 238,242 224,242 150,190 76,242" fill="#f4f8fb"/>
+      <rect x="136" y="284" width="30" height="48" fill="#4a2413"/>
+      <rect x="94" y="258" width="30" height="28" fill="#ffd66b"/>
+      <rect x="180" y="258" width="30" height="28" fill="#ffd66b"/>
+
+      <!-- правый дом -->
+      <rect x="712" y="228" width="150" height="98" fill="#a55b33"/>
+      <polygon points="694,234 787,162 880,234" fill="#6b3520"/>
+      <polygon points="694,234 787,162 880,234 866,234 787,176 708,234" fill="#f4f8fb"/>
+      <rect x="772" y="278" width="30" height="48" fill="#4a2413"/>
+      <rect x="726" y="250" width="30" height="28" fill="#ffd66b"/>
+      <rect x="818" y="250" width="30" height="28" fill="#ffd66b"/>
+
+      <!-- снеговик -->
+      <circle cx="322" cy="304" r="28" fill="#ffffff" stroke="#c9d6e2" stroke-width="2"/>
+      <circle cx="322" cy="264" r="20" fill="#ffffff" stroke="#c9d6e2" stroke-width="2"/>
+      <circle cx="322" cy="236" r="14" fill="#ffffff" stroke="#c9d6e2" stroke-width="2"/>
+      <rect x="310" y="212" width="24" height="14" fill="#23364a"/>
+      <rect x="304" y="224" width="36" height="4" fill="#23364a"/>
+      <polygon points="322,236 340,240 322,242" fill="#ff8a3d"/>
+      <rect x="316" y="231" width="3" height="3" fill="#23364a"/><rect x="326" y="231" width="3" height="3" fill="#23364a"/>
+
+      <!-- ёлка -->
+      <rect x="470" y="300" width="20" height="30" fill="#5d3a1a"/>
+      <polygon points="480,196 378,308 582,308" fill="#0b5a40"/>
+      <polygon points="480,138 400,248 560,248" fill="#0d6648"/>
+      <polygon points="480,88 422,184 538,184" fill="#0f7351"/>
+      <polygon class="tree-star" points="480,62 486,78 503,78 489,88 494,104 480,94 466,104 471,88 457,78 474,78"/>
+      <g>
+        <circle class="tree-bulb" cx="466" cy="150" r="7"/>
+        <circle class="tree-bulb" cx="500" cy="168" r="7"/>
+        <circle class="tree-bulb" cx="446" cy="208" r="7"/>
+        <circle class="tree-bulb" cx="482" cy="224" r="7"/>
+        <circle class="tree-bulb" cx="520" cy="212" r="7"/>
+        <circle class="tree-bulb" cx="424" cy="270" r="7"/>
+        <circle class="tree-bulb" cx="462" cy="288" r="7"/>
+        <circle class="tree-bulb" cx="506" cy="272" r="7"/>
+        <circle class="tree-bulb" cx="546" cy="290" r="7"/>
+      </g>
+
+      <!-- подарки -->
+      <g class="gift" transform="translate(252 312)" tabindex="0" role="button" aria-label="Подарок у левого дома">
+        <rect class="hit" x="-26" y="-32" width="52" height="54" rx="8"/>
+        <g class="box"><rect x="-16" y="-12" width="32" height="28" fill="#d92b44"/><rect x="-18" y="-18" width="36" height="8" fill="#b81f36"/><rect x="-3" y="-18" width="6" height="34" fill="#ffc233"/><circle cx="-6" cy="-21" r="5" fill="#ffc233"/><circle cx="6" cy="-21" r="5" fill="#ffc233"/></g>
+      </g>
+      <g class="gift" transform="translate(787 146)" tabindex="0" role="button" aria-label="Подарок на крыше правого дома">
+        <rect class="hit" x="-26" y="-32" width="52" height="54" rx="8"/>
+        <g class="box"><rect x="-16" y="-12" width="32" height="28" fill="#4fb2ee"/><rect x="-18" y="-18" width="36" height="8" fill="#2f93d1"/><rect x="-3" y="-18" width="6" height="34" fill="#ffffff"/><circle cx="-6" cy="-21" r="5" fill="#ffffff"/><circle cx="6" cy="-21" r="5" fill="#ffffff"/></g>
+      </g>
+      <g class="gift" transform="translate(366 318)" tabindex="0" role="button" aria-label="Подарок за снеговиком">
+        <rect class="hit" x="-26" y="-32" width="52" height="54" rx="8"/>
+        <g class="box"><rect x="-16" y="-12" width="32" height="28" fill="#ffc233"/><rect x="-18" y="-18" width="36" height="8" fill="#e0a312"/><rect x="-3" y="-18" width="6" height="34" fill="#d92b44"/><circle cx="-6" cy="-21" r="5" fill="#d92b44"/><circle cx="6" cy="-21" r="5" fill="#d92b44"/></g>
+      </g>
+      <g class="gift" transform="translate(556 314)" tabindex="0" role="button" aria-label="Подарок под ёлкой">
+        <rect class="hit" x="-26" y="-32" width="52" height="54" rx="8"/>
+        <g class="box"><rect x="-16" y="-12" width="32" height="28" fill="#58d68d"/><rect x="-18" y="-18" width="36" height="8" fill="#35b56b"/><rect x="-3" y="-18" width="6" height="34" fill="#d92b44"/><circle cx="-6" cy="-21" r="5" fill="#d92b44"/><circle cx="6" cy="-21" r="5" fill="#d92b44"/></g>
+      </g>
+      <g class="gift" transform="translate(912 308)" tabindex="0" role="button" aria-label="Подарок справа у края">
+        <rect class="hit" x="-26" y="-32" width="52" height="54" rx="8"/>
+        <g class="box"><rect x="-16" y="-12" width="32" height="28" fill="#c05be0"/><rect x="-18" y="-18" width="36" height="8" fill="#9d3fbd"/><rect x="-3" y="-18" width="6" height="34" fill="#ffc233"/><circle cx="-6" cy="-21" r="5" fill="#ffc233"/><circle cx="6" cy="-21" r="5" fill="#ffc233"/></g>
+      </g>
+    </svg>
+  </div>
+  <canvas id="hero-fx" aria-hidden="true"></canvas>
+</header>
+
+<nav class="bar" aria-label="Шаги и таймер">
+  <div class="bar-inner">
+    <div class="bulbs" id="bulbs">
+      <a class="bulb" href="#step-1" data-for="1" aria-label="Шаг 1">1</a>
+      <a class="bulb" href="#step-2" data-for="2" aria-label="Шаг 2">2</a>
+      <a class="bulb" href="#step-3" data-for="3" aria-label="Шаг 3">3</a>
+      <a class="bulb" href="#step-4" data-for="4" aria-label="Шаг 4">4</a>
+      <a class="bulb" href="#step-5" data-for="5" aria-label="Шаг 5">5</a>
+      <a class="bulb" href="#step-6" data-for="6" aria-label="Шаг 6">6</a>
+      <a class="bulb" href="#step-7" data-for="7" aria-label="Шаг 7">7</a>
+      <a class="bulb" href="#step-8" data-for="8" aria-label="Бонусы">★</a>
+    </div>
+    <div class="tools">
+      <span class="score" title="Снежинки: 1 за каждую галочку, 3 за верный ответ">Снежинки: <span id="score">0</span></span>
+      <div class="timer">
+        <span class="timer-plan" id="timer-plan">Таймер урока</span>
+        <span class="timer-time" id="timer-time">60:00</span>
+        <button type="button" id="timer-toggle">Старт</button>
+        <button type="button" class="ghost" id="timer-reset" aria-label="Сбросить таймер">↺</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+  <section class="card intro" aria-labelledby="intro-title">
+    <h2 id="intro-title">Как работать с этой страницей</h2>
+    <div class="intro-grid">
+      <ol class="rules">
+        <li>Открой Roblox Studio и эту страницу рядом: Studio слева, страница справа.</li>
+        <li>Делай шаги по порядку. Сделал пункт, поставь галочку.</li>
+        <li>Когда все галочки шага стоят, вверху загорается лампочка гирлянды. Зажги все семь.</li>
+        <li>Что-то не работает? Открой «Не получается?» внутри шага. Не помогло, зови учителя.</li>
+        <li>Нажми «Старт» у таймера вверху. Он покажет, на каком шаге пора быть.</li>
+      </ol>
+      <figure class="studio" data-hl="" data-caption="Карта Roblox Studio. На схемах в шагах жёлтым отмечено место, куда смотреть. На Mac вместо Ctrl нажимай Cmd."></figure>
+    </div>
+  </section>
+
+  <!-- ШАГ 1 -->
+  <section class="card step" id="step-1" data-step="1">
+    <header class="step-head">
+      <div class="step-num">1</div>
+      <div>
+        <p class="step-meta"><span class="chip">5 минут</span><span class="chip status"></span></p>
+        <h2>Снежное поле</h2>
+        <p class="lead">Начинаем с пустой площадки и превращаем её в снег.</p>
+      </div>
+    </header>
+    <div class="step-body">
+      <ol class="todo">
+        <li><label><input type="checkbox" id="s1-1"><span>Открой Roblox Studio, нажми <b>New</b> и выбери шаблон <b>Baseplate</b>.</span></label></li>
+        <li><label><input type="checkbox" id="s1-2"><span>Справа в окне <b>Explorer</b> раскрой <b>Workspace</b> и нажми на <b>Baseplate</b>.</span></label></li>
+        <li><label><input type="checkbox" id="s1-3"><span>Раскрой Baseplate. Если внутри лежит <b>Texture</b>, выдели её и нажми <kbd>Delete</kbd>. Клеточки исчезнут.</span></label></li>
+        <li><label><input type="checkbox" id="s1-4"><span>Снова выдели Baseplate. В окне <b>Properties</b> поставь <b>Material</b> = <code>Snow</code> и <b>Color</b> = белый.</span></label></li>
+        <li><label><input type="checkbox" id="s1-5"><span>Сохрани проект: <b>File → Save to File As</b>. Назови файл <code>NewYear_ТвоёИмя</code>.</span></label></li>
+      </ol>
+      <div class="side">
+        <figure class="studio" data-hl="explorer,properties" data-caption="Explorer и Properties справа. Если их нет, включи в меню View или Window."></figure>
+      </div>
+    </div>
+    <div class="result"><b>Что должно получиться</b>Белое снежное поле без клеточек.</div>
+    <details class="help">
+      <summary>Не получается?</summary>
+      <ul>
+        <li>Baseplate не выделяется мышкой в 3D-окне. Это нормально, он закреплён. Нажимай на него в списке Explorer.</li>
+        <li>Не видно Explorer или Properties. Открой меню <b>View</b> (в новой версии <b>Window</b>) и включи их.</li>
+        <li>Нет строки Material. Проверь, что выделен именно Baseplate, а не Workspace.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ШАГ 2 -->
+  <section class="card step" id="step-2" data-step="2">
+    <header class="step-head">
+      <div class="step-num">2</div>
+      <div>
+        <p class="step-meta"><span class="chip">3 минуты</span><span class="chip status"></span></p>
+        <h2>Зимний вечер</h2>
+        <p class="lead">Гирлянду и салют лучше видно в темноте. Сделаем вечер.</p>
+      </div>
+    </header>
+    <div class="step-body">
+      <ol class="todo">
+        <li><label><input type="checkbox" id="s2-1"><span>В Explorer нажми на <b>Lighting</b>.</span></label></li>
+        <li><label><input type="checkbox" id="s2-2"><span>В Properties найди <b>ClockTime</b> и напиши <code>18.3</code>. Это время на часах в игре.</span></label></li>
+        <li><label><input type="checkbox" id="s2-3"><span>Попробуй другие числа: <code>17.5</code> даёт закат, <code>20</code> даёт ночь. Оставь то, что нравится.</span></label></li>
+        <li><label><input type="checkbox" id="s2-4"><span>Там же найди <b>OutdoorAmbient</b> и выбери голубой цвет. Тени станут зимними, а не чёрными.</span></label></li>
+      </ol>
+      <div class="side">
+        <figure class="studio" data-hl="explorer,properties" data-caption="Lighting ищи в Explorer, а ClockTime в Properties."></figure>
+      </div>
+    </div>
+    <div class="result"><b>Что должно получиться</b>Небо потемнело, снег стал синеватым.</div>
+    <details class="help">
+      <summary>Не получается?</summary>
+      <ul>
+        <li>Ничего не видно, слишком темно. Поставь ClockTime <code>17.8</code>.</li>
+        <li>Не могу найти ClockTime. В Properties сверху есть поиск. Напиши там <code>clock</code>.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ШАГ 3 -->
+  <section class="card step" id="step-3" data-step="3">
+    <header class="step-head">
+      <div class="step-num">3</div>
+      <div>
+        <p class="step-meta"><span class="chip">12 минут</span><span class="chip status"></span></p>
+        <h2>Деревня из Toolbox</h2>
+        <p class="lead">В Toolbox лежат готовые модели. Соберём из них новогоднюю деревню.</p>
+      </div>
+    </header>
+    <div class="step-body">
+      <ol class="todo">
+        <li><label><input type="checkbox" id="s3-1"><span>Открой <b>Toolbox</b>: кнопка на верхней панели.</span></label></li>
+        <li><label><input type="checkbox" id="s3-2"><span>Напиши в поиске <code>christmas tree</code>, выбери ёлку и нажми на неё. Поставь ёлку в центр поля.</span></label></li>
+        <li><label><input type="checkbox" id="s3-3"><span>Добавь три домика или больше. Ищи <code>winter house</code> или <code>cabin</code>. Расставь их вокруг ёлки.</span></label></li>
+        <li><label><input type="checkbox" id="s3-4"><span>Добавь снеговика (<code>snowman</code>) и что-нибудь своё: <code>street lamp</code>, <code>fence</code>, <code>sled</code>, <code>igloo</code>.</span></label></li>
+        <li><label><input type="checkbox" id="s3-5"><span>Проверь модели на чужие скрипты. Раскрой каждую в Explorer. Видишь внутри <b>Script</b>, которого ты не добавлял? Удали его.</span></label></li>
+        <li><label><input type="checkbox" id="s3-6"><span>Выдели все модели и нажми <b>Anchor</b> (якорь). Теперь ничего не упадёт и не развалится.</span></label></li>
+      </ol>
+      <div class="side">
+        <figure class="studio" data-hl="toolbox-btn,toolbox,anchor" data-caption="Кнопка Toolbox наверху, сам Toolbox открывается слева."></figure>
+        <p class="note"><b class="t">Инструменты</b><b>Move</b> двигает, <b>Rotate</b> поворачивает, <b>Scale</b> меняет размер.</p>
+      </div>
+    </div>
+    <div class="quiz" id="q-3" data-answer="b" data-right="Верно. Чужой скрипт может сломать игру или показывать рекламу.">
+      <p class="quiz-q"><small>Проверь себя</small>В модели из Toolbox лежит незнакомый Script. Что делаем?</p>
+      <div class="quiz-opts">
+        <button type="button" data-opt="a">Оставляем, вдруг пригодится</button>
+        <button type="button" data-opt="b">Удаляем</button>
+        <button type="button" data-opt="c">Копируем ещё раз</button>
+      </div>
+      <p class="quiz-fb" aria-live="polite"></p>
+    </div>
+    <div class="result"><b>Что должно получиться</b>Ёлка в центре, вокруг домики и снеговик. При запуске ничего не падает.</div>
+    <details class="help">
+      <summary>Не получается?</summary>
+      <ul>
+        <li>В поиске ничего нет. Пиши по-английски и без ошибок.</li>
+        <li>Модель огромная или крошечная. Выдели её и измени размер инструментом <b>Scale</b>.</li>
+        <li>Модель провалилась под снег. Подними её инструментом <b>Move</b>.</li>
+        <li>Studio стала тормозить. Удали самую большую модель и возьми попроще.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ШАГ 4 -->
+  <section class="card step" id="step-4" data-step="4">
+    <header class="step-head">
+      <div class="step-num">4</div>
+      <div>
+        <p class="step-meta"><span class="chip">5 минут</span><span class="chip status"></span></p>
+        <h2>Снегопад</h2>
+        <p class="lead">Первый скрипт. Писать код не нужно: скопируй готовый и вставь в Studio.</p>
+      </div>
+    </header>
+    <div class="step-body">
+      <ol class="todo">
+        <li><label><input type="checkbox" id="s4-1"><span>В Explorer найди <b>ServerScriptService</b>.</span></label></li>
+        <li><label><input type="checkbox" id="s4-2"><span>Наведи на него мышку, нажми <b>+</b> и выбери <b>Script</b>. Именно Script, не LocalScript.</span></label></li>
+        <li><label><input type="checkbox" id="s4-3"><span>Откроется окно с кодом. Нажми <kbd>Ctrl</kbd>+<kbd>A</kbd>, потом <kbd>Delete</kbd>. Окно должно стать пустым.</span></label></li>
+        <li><label><input type="checkbox" id="s4-4"><span>Нажми жёлтую кнопку «Скопировать скрипт» ниже. Вернись в Studio и нажми <kbd>Ctrl</kbd>+<kbd>V</kbd>.</span></label></li>
+        <li><label><input type="checkbox" id="s4-5"><span>Дай скрипту имя <code>Snow</code>: правая кнопка мыши по нему в Explorer, потом <b>Rename</b>.</span></label></li>
+        <li><label><input type="checkbox" id="s4-6"><span>Нажми <b>Play</b> (<kbd>F5</kbd>). Идёт снег? Останови игру: <b>Stop</b> (<kbd>Shift</kbd>+<kbd>F5</kbd>).</span></label></li>
+      </ol>
+      <div class="side">
+        <div class="tree-mock" aria-label="Где лежит скрипт в Explorer">
+          <div class="tm-title">Explorer</div>
+          <ul>
+            <li><span>Workspace</span></li>
+            <li><span>Players</span></li>
+            <li><span>Lighting</span></li>
+            <li><span>ReplicatedStorage</span></li>
+            <li class="hl"><span>ServerScriptService</span><span class="plus">+</span>
+              <ul><li class="scr"><span>Snow</span></li></ul>
+            </li>
+            <li><span>StarterGui</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="code" data-code="snow" data-name="Snow" data-file="scripts/snow.txt"></div>
+    <div class="quiz" id="q-4" data-answer="b" data-right="Верно. Все скрипты этой игры живут в ServerScriptService.">
+      <p class="quiz-q"><small>Проверь себя</small>Куда мы кладём скрипты этой игры?</p>
+      <div class="quiz-opts">
+        <button type="button" data-opt="a">Workspace</button>
+        <button type="button" data-opt="b">ServerScriptService</button>
+        <button type="button" data-opt="c">Lighting</button>
+      </div>
+      <p class="quiz-fb" aria-live="polite"></p>
+    </div>
+    <div class="result"><b>Что должно получиться</b>Вокруг персонажа падает снег, куда бы он ни пошёл.</div>
+    <details class="help">
+      <summary>Не получается?</summary>
+      <ul>
+        <li>Снега нет. Проверь три вещи: скрипт лежит в ServerScriptService, это Script (не LocalScript), в нём нет старой строки <code>print("Hello world!")</code>.</li>
+        <li>Всё равно нет. Сотри весь код, нажми «Скопировать скрипт» ещё раз и вставь заново.</li>
+        <li>Открой окно <b>Output</b> (меню View или Window). Красные строки там показывают ошибку. Покажи их учителю.</li>
+        <li>Хочешь метель? Найди в скрипте строку <code>snow.Rate = 250</code> и поставь <code>500</code>.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ШАГ 5 -->
+  <section class="card step" id="step-5" data-step="5">
+    <header class="step-head">
+      <div class="step-num">5</div>
+      <div>
+        <p class="step-meta"><span class="chip">12 минут</span><span class="chip status"></span></p>
+        <h2>Подарки</h2>
+        <p class="lead">Главная часть игры. Ты прячешь подарки, а скрипт сам находит их и считает.</p>
+      </div>
+    </header>
+    <div class="step-body">
+      <ol class="todo">
+        <li><label><input type="checkbox" id="s5-1"><span>Найди в Toolbox <code>gift</code> или <code>present</code> и поставь один подарок. Или сделай свой: <b>Part → Block</b>, покрась в красный. Чужие скрипты внутри удали.</span></label></li>
+        <li><label><input type="checkbox" id="s5-2"><span>Дай подарку имя <code>Gift</code>: выдели его в Explorer, нажми <kbd>F2</kbd>. Буква G большая, остальные маленькие.</span></label></li>
+        <li><label><input type="checkbox" id="s5-3"><span>Размножь подарок: <kbd>Ctrl</kbd>+<kbd>D</kbd>. Сделай от 8 до 10 штук. Имя Gift у копий сохранится.</span></label></li>
+        <li><label><input type="checkbox" id="s5-4"><span>Спрячь подарки по деревне: за домом, на крыше, за снеговиком, под ёлкой.</span></label></li>
+        <li><label><input type="checkbox" id="s5-5"><span>Добавь скрипт так же, как снег: ServerScriptService, <b>+</b>, Script, стереть всё, вставить. Назови его <code>Gifts</code>.</span></label></li>
+        <li><label><input type="checkbox" id="s5-6"><span>Нажми Play. Вверху экрана появился счётчик. Подбеги к подарку и проверь, что число выросло.</span></label></li>
+      </ol>
+      <div class="side">
+        <figure class="studio" data-hl="part,explorer" data-caption="Part создаёт новую деталь. Имя меняем в Explorer."></figure>
+        <p class="note"><b class="t">Совет</b>Не прячь подарки слишком хорошо. Игрок должен суметь до них добраться.</p>
+      </div>
+    </div>
+    <div class="code" data-code="gifts" data-name="Gifts" data-file="scripts/gifts.txt"></div>
+    <div class="quiz" id="q-5" data-answer="c" data-right="Верно. Скрипт ищет точное имя Gift. Каждая буква важна.">
+      <p class="quiz-q"><small>Проверь себя</small>Как назвать подарок, чтобы скрипт его нашёл?</p>
+      <div class="quiz-opts">
+        <button type="button" data-opt="a">Подарок</button>
+        <button type="button" data-opt="b">gift1</button>
+        <button type="button" data-opt="c">Gift</button>
+      </div>
+      <p class="quiz-fb" aria-live="polite"></p>
+    </div>
+    <div class="result"><b>Что должно получиться</b>Подарки крутятся на месте. Игрок касается подарка, тот исчезает, счётчик растёт.</div>
+    <details class="help">
+      <summary>Не получается?</summary>
+      <ul>
+        <li>Счётчик пишет «Нет подарков с именем Gift». Проверь имя: большая G, без пробелов и цифр.</li>
+        <li>Подарок не собирается. Он висит слишком высоко или ушёл под снег. Поставь его на землю.</li>
+        <li>В счётчике подарков меньше, чем ты поставил. Один Gift лежит внутри другого Gift. Перетащи его в Explorer прямо в Workspace.</li>
+        <li>Счётчика нет совсем. Проверь, что скрипт Gifts лежит в ServerScriptService, и посмотри ошибки в Output.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ШАГ 6 -->
+  <section class="card step" id="step-6" data-step="6">
+    <header class="step-head">
+      <div class="step-num">6</div>
+      <div>
+        <p class="step-meta"><span class="chip">6 минут</span><span class="chip status"></span></p>
+        <h2>Гирлянда и салют</h2>
+        <p class="lead">Ёлка загорится, когда игрок найдёт все подарки. Это награда за победу.</p>
+      </div>
+    </header>
+    <div class="step-body">
+      <ol class="todo">
+        <li><label><input type="checkbox" id="s6-1"><span>Создай шарик: <b>Part → Sphere</b>. Уменьши его инструментом Scale до размера ёлочной игрушки.</span></label></li>
+        <li><label><input type="checkbox" id="s6-2"><span>Дай шарику имя <code>Light</code> (<kbd>F2</kbd>).</span></label></li>
+        <li><label><input type="checkbox" id="s6-3"><span>Выдели шарик и нажми <b>Anchor</b>, чтобы он не упал с ёлки.</span></label></li>
+        <li><label><input type="checkbox" id="s6-4"><span>Размножь шарик (<kbd>Ctrl</kbd>+<kbd>D</kbd>) и развесь по ёлке 10 штук или больше.</span></label></li>
+        <li><label><input type="checkbox" id="s6-5"><span>Добавь третий скрипт в ServerScriptService. Назови его <code>Lights</code>.</span></label></li>
+        <li><label><input type="checkbox" id="s6-6"><span>Нажми Play. Шарики пока серые. Собери все подарки и смотри на ёлку!</span></label></li>
+      </ol>
+      <div class="side">
+        <figure class="studio" data-hl="part,anchor,play" data-caption="Part → Sphere делает шарик, Anchor закрепляет, Play запускает игру."></figure>
+      </div>
+    </div>
+    <div class="code" data-code="lights" data-name="Lights" data-file="scripts/lights.txt"></div>
+    <div class="result"><b>Что должно получиться</b>Найден последний подарок: гирлянда мигает, в небе салют, на экране поздравление. Через 20 секунд подарки возвращаются, и можно играть снова.</div>
+    <details class="help">
+      <summary>Не получается?</summary>
+      <ul>
+        <li>Шарики упали. Останови игру, выдели их и нажми Anchor.</li>
+        <li>Гирлянда не загорелась. Проверь имя шариков: <code>Light</code>. И проверь счётчик: собраны точно все подарки?</li>
+        <li>Салюта нет. Он запускается из скрипта Gifts. Проверь, что этот скрипт на месте.</li>
+        <li>Хочешь мигать быстрее? В скрипте Lights найди <code>SPEED = 0.4</code> и поставь <code>0.15</code>.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ШАГ 7 -->
+  <section class="card step" id="step-7" data-step="7">
+    <header class="step-head">
+      <div class="step-num">7</div>
+      <div>
+        <p class="step-meta"><span class="chip">5 минут</span><span class="chip status"></span></p>
+        <h2>Проверка и показ</h2>
+        <p class="lead">Разработчик всегда сам проходит свою игру до конца. Нажми Play и проверь по списку.</p>
+      </div>
+    </header>
+    <div class="step-body">
+      <ol class="todo">
+        <li><label><input type="checkbox" id="s7-1"><span>Идёт снег.</span></label></li>
+        <li><label><input type="checkbox" id="s7-2"><span>Счётчик показывает столько подарков, сколько ты спрятал.</span></label></li>
+        <li><label><input type="checkbox" id="s7-3"><span>До каждого подарка можно добраться.</span></label></li>
+        <li><label><input type="checkbox" id="s7-4"><span>После последнего подарка мигает гирлянда и гремит салют.</span></label></li>
+        <li><label><input type="checkbox" id="s7-5"><span>Проект сохранён: <kbd>Ctrl</kbd>+<kbd>S</kbd>.</span></label></li>
+        <li><label><input type="checkbox" id="s7-6"><span>Поменяйся местами с соседом. Найдите все подарки в играх друг друга.</span></label></li>
+      </ol>
+      <div class="side">
+        <div class="tree-mock" aria-label="Что должно быть в Explorer в конце">
+          <div class="tm-title">Explorer в конце урока</div>
+          <ul>
+            <li><span>Workspace</span>
+              <ul>
+                <li><span>Baseplate</span></li>
+                <li><span>ёлка, домики, снеговик</span></li>
+                <li class="hl"><span>Gift × 8–10</span></li>
+                <li class="hl"><span>Light × 10+</span></li>
+              </ul>
+            </li>
+            <li><span>ServerScriptService</span>
+              <ul>
+                <li class="scr"><span>Snow</span></li>
+                <li class="scr"><span>Gifts</span></li>
+                <li class="scr"><span>Lights</span></li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <p class="note"><b class="t">Если учитель разрешил</b>Опубликуй игру: <b>File → Publish to Roblox</b>. Тогда в неё смогут зайти друзья.</p>
+    <div class="result"><b>Что должно получиться</b>Игра работает от начала до конца. Сосед смог найти все твои подарки.</div>
+  </section>
+
+  <!-- ШАГ 8: БОНУСЫ -->
+  <section class="card step" id="step-8" data-step="8" data-bonus="1">
+    <header class="step-head">
+      <div class="step-num">★</div>
+      <div>
+        <p class="step-meta"><span class="chip">оставшееся время</span><span class="chip status"></span></p>
+        <h2>Бонусы для быстрых</h2>
+        <p class="lead">Закончил раньше? Выбери любые улучшения. Порядок не важен.</p>
+      </div>
+    </header>
+    <div class="bonus-grid">
+      <div class="bonus bonus-wide">
+        <h3>Конфета-ускоритель</h3>
+        <p>Создай деталь (Part), покрась в яркий цвет и назови <code>Candy</code>. Закрепи её кнопкой Anchor. Добавь в ServerScriptService скрипт <code>Candy</code>. Кто коснётся конфеты, тот 8 секунд бегает быстрее и прыгает выше. Поставь конфету рядом с подарком на крыше.</p>
+        <div class="code" data-code="candy" data-name="Candy" data-file="scripts/candy.txt"></div>
+        <ol class="todo"><li><label><input type="checkbox" id="s8-1"><span>Конфета работает</span></label></li></ol>
+      </div>
+      <div class="bonus">
+        <h3>Ледяной каток</h3>
+        <p>Создай большую плоскую деталь. В Properties поставь <b>Material</b> = <code>Ice</code> и голубой цвет. Нажми Anchor. Персонаж будет скользить.</p>
+        <ol class="todo"><li><label><input type="checkbox" id="s8-2"><span>Каток готов</span></label></li></ol>
+      </div>
+      <div class="bonus">
+        <h3>Новогодняя музыка</h3>
+        <p>В Toolbox открой вкладку <b>Audio</b> и найди <code>christmas</code>. Перетащи звук в Workspace. В Properties включи галочки <b>Looped</b> и <b>Playing</b>.</p>
+        <ol class="todo"><li><label><input type="checkbox" id="s8-3"><span>Музыка играет</span></label></li></ol>
+      </div>
+      <div class="bonus">
+        <h3>Место старта</h3>
+        <p>На вкладке <b>Model</b> нажми <b>Spawn</b>. Поставь площадку там, где игрок должен появиться. Например, у входа в деревню.</p>
+        <ol class="todo"><li><label><input type="checkbox" id="s8-4"><span>Старт на месте</span></label></li></ol>
+      </div>
+      <div class="bonus">
+        <h3>Тайник</h3>
+        <p>Спрячь один подарок высоко: на крыше или на верхушке горки. Построй к нему лестницу из деталей Part.</p>
+        <ol class="todo"><li><label><input type="checkbox" id="s8-5"><span>Тайник построен</span></label></li></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ДИПЛОМ -->
+  <section class="card finish locked" id="finish" aria-labelledby="finish-title">
+    <canvas id="finish-fx" aria-hidden="true"></canvas>
+    <h2 id="finish-title">Диплом разработчика</h2>
+    <p class="finish-lock" id="finish-lock">Диплом откроется, когда загорятся все семь лампочек. Сейчас горит 0 из 7.</p>
+    <div class="name-row">
+      <label for="student-name">Твоё имя:</label>
+      <input type="text" id="student-name" maxlength="40" autocomplete="off" placeholder="Напиши имя">
+      <button type="button" id="more-fireworks">Запустить салют</button>
+    </div>
+    <div class="diploma">
+      <p class="d-top">Диплом</p>
+      <p class="d-name" id="d-name">Твоё имя</p>
+      <p>создал новогоднюю игру «Пропавшие подарки» в Roblox Studio</p>
+      <p class="d-meta"><span id="d-date"></span> · снежинок собрано: <span id="d-score">0</span></p>
+    </div>
+  </section>
+
+  <!-- УЧИТЕЛЮ -->
+  <details class="card teacher">
+    <summary>Для учителя</summary>
+    <div class="teacher-body">
+      <div>
+        <h3>План урока на 60 минут</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Шаг</th><th>Что делаем</th><th>Минуты</th><th>К этому времени</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Снежное поле</td><td>5</td><td>0:05</td></tr>
+              <tr><td>2</td><td>Зимний вечер</td><td>3</td><td>0:08</td></tr>
+              <tr><td>3</td><td>Деревня из Toolbox</td><td>12</td><td>0:20</td></tr>
+              <tr><td>4</td><td>Снегопад, первый скрипт</td><td>5</td><td>0:25</td></tr>
+              <tr><td>5</td><td>Подарки и счётчик</td><td>12</td><td>0:37</td></tr>
+              <tr><td>6</td><td>Гирлянда и салют</td><td>6</td><td>0:43</td></tr>
+              <tr><td>7</td><td>Проверка и показ</td><td>5</td><td>0:48</td></tr>
+              <tr><td>★</td><td>Бонусы и запас времени</td><td>12</td><td>1:00</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>Перед уроком</h3>
+        <ul>
+          <li>Пройдите шаги 4–6 сами один раз. Это 10 минут. Так вы убедитесь, что скрипты работают в вашей версии Studio.</li>
+          <li>Проверьте, что на всех компьютерах установлена Roblox Studio и ученики вошли в аккаунты.</li>
+          <li>Откройте эту страницу на компьютерах учеников. Галочки и таймер сохраняются в браузере каждого ученика.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Как устроены скрипты</h3>
+        <ul>
+          <li>Все скрипты кладутся в ServerScriptService. Внутрь деталей ничего вставлять не нужно.</li>
+          <li>Скрипты находят объекты по имени: <code>Gift</code> для подарков, <code>Light</code> для лампочек, <code>Candy</code> для конфет. Почти все ошибки учеников связаны с именем.</li>
+          <li>Gift может быть деталью или целой моделью из Toolbox. Скрипт сам закрепляет подарки и делает их проходимыми.</li>
+          <li>Скрипты Gifts и Lights связаны: гирлянда загорается, когда собраны все подарки. Без скрипта Gifts гирлянда горит всегда.</li>
+          <li>Подарки общие для всех игроков на сервере. Через 20 секунд после победы игра начинается заново.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Если времени мало</h3>
+        <ul>
+          <li>Шаг 2 можно пропустить, игра работает и днём.</li>
+          <li>В шаге 3 хватит ёлки и двух домиков.</li>
+          <li>Шаг 6 можно сократить до пяти лампочек.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+
+</main>
+
+<footer>
+  <span>Прогресс хранится только в этом браузере.</span>
+  <button type="button" id="reset">Стереть все галочки</button>
+</footer>
+
+<!-- ============ СКРИПТЫ ДЛЯ ROBLOX STUDIO ============ -->
+<script type="text/plain" id="code-snow">-- СНЕГОПАД
+-- Над каждым игроком идёт снег.
+-- Положи этот скрипт в ServerScriptService.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local HEIGHT = 30     -- на какой высоте над игроком появляется снег
+local clouds = {}     -- невидимые тучи, по одной на игрока
+
+local function makeCloud()
+    local cloud = Instance.new("Part")
+    cloud.Name = "SnowCloud"
+    cloud.Size = Vector3.new(80, 1, 80)
+    cloud.Transparency = 1
+    cloud.Anchored = true
+    cloud.CanCollide = false
+    cloud.CanTouch = false
+    cloud.CanQuery = false
+    cloud.Position = Vector3.new(0, HEIGHT, 0)
+
+    local snow = Instance.new("ParticleEmitter")
+    snow.Rate = 250     -- сколько снежинок появляется в секунду
+    snow.Lifetime = NumberRange.new(6, 8)
+    snow.Speed = NumberRange.new(6, 9)
+    snow.SpreadAngle = Vector2.new(12, 12)
+    snow.EmissionDirection = Enum.NormalId.Bottom
+    snow.Size = NumberSequence.new(0.35)
+    snow.Color = ColorSequence.new(Color3.new(1, 1, 1))
+    snow.LightEmission = 0.5
+    snow.Parent = cloud
+
+    cloud.Parent = workspace
+    return cloud
+end
+
+local function addPlayer(player)
+    if not clouds[player] then
+        clouds[player] = makeCloud()
+    end
+end
+
+local function removePlayer(player)
+    if clouds[player] then
+        clouds[player]:Destroy()
+        clouds[player] = nil
+    end
+end
+
+Players.PlayerAdded:Connect(addPlayer)
+Players.PlayerRemoving:Connect(removePlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+    addPlayer(player)
+end
+
+-- Туча всё время летит над игроком
+RunService.Heartbeat:Connect(function()
+    for player, cloud in pairs(clouds) do
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if root then
+            cloud.Position = root.Position + Vector3.new(0, HEIGHT, 0)
+        end
+    end
+end)
+</script>
+
+<script type="text/plain" id="code-gifts">-- ПОДАРКИ
+-- Скрипт находит на карте всё с именем Gift, считает подарки
+-- и запускает салют, когда собраны все.
+-- Положи этот скрипт в ServerScriptService.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+local Debris = game:GetService("Debris")
+
+local GIFT_NAME = "Gift"       -- так должны называться подарки
+local SCORE_NAME = "Подарки"   -- название счёта в таблице игроков
+local RESTART_TIME = 20        -- через сколько секунд после победы игра начнётся заново
+
+-- 1. Ищем подарки на карте
+local gifts = {}
+for _, object in ipairs(workspace:GetDescendants()) do
+    local isGift = object.Name == GIFT_NAME and (object:IsA("BasePart") or object:IsA("Model"))
+    if isGift and not object:FindFirstAncestor(GIFT_NAME) then
+        table.insert(gifts, object)
+    end
+end
+
+local total = #gifts     -- сколько подарков всего
+local found = 0          -- сколько уже найдено
+local taken = {}         -- какие подарки уже собраны
+local homes = {}         -- где каждый подарок лежал
+
+workspace:SetAttribute("GiftsLeft", total)
+if total == 0 then
+    warn("Подарки не найдены! Назови детали или модели именем " .. GIFT_NAME)
+end
+
+-- 2. Счётчик вверху экрана
+local function getCounter(player)
+    local playerGui = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 5)
+    if not playerGui then
+        return nil
+    end
+    local gui = playerGui:FindFirstChild("GiftCounter")
+    if not gui then
+        gui = Instance.new("ScreenGui")
+        gui.Name = "GiftCounter"
+        gui.ResetOnSpawn = false
+
+        local label = Instance.new("TextLabel")
+        label.Name = "Label"
+        label.AnchorPoint = Vector2.new(0.5, 0)
+        label.Position = UDim2.new(0.5, 0, 0, 12)
+        label.Size = UDim2.new(0, 300, 0, 50)
+        label.BackgroundColor3 = Color3.fromRGB(15, 106, 75)
+        label.BackgroundTransparency = 0.15
+        label.TextColor3 = Color3.new(1, 1, 1)
+        label.Font = Enum.Font.GothamBold
+        label.TextScaled = true
+        label.Parent = gui
+
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 14)
+        corner.Parent = label
+
+        gui.Parent = playerGui
+    end
+    return gui:FindFirstChild("Label")
+end
+
+local function updateCounter(player)
+    local label = getCounter(player)
+    if label then
+        if total == 0 then
+            label.Text = "Нет подарков с именем Gift"
+        else
+            label.Text = "Подарки: " .. found .. " / " .. total
+        end
+    end
+end
+
+local function updateAllCounters()
+    for _, player in ipairs(Players:GetPlayers()) do
+        updateCounter(player)
+    end
+end
+
+-- 3. Большая надпись на экране
+local function showMessage(text, seconds)
+    for _, player in ipairs(Players:GetPlayers()) do
+        local playerGui = player:FindFirstChildOfClass("PlayerGui")
+        if playerGui then
+            local gui = Instance.new("ScreenGui")
+            gui.Name = "GiftMessage"
+            gui.ResetOnSpawn = false
+
+            local label = Instance.new("TextLabel")
+            label.AnchorPoint = Vector2.new(0.5, 0.5)
+            label.Position = UDim2.new(0.5, 0, 0.3, 0)
+            label.Size = UDim2.new(0.7, 0, 0.16, 0)
+            label.BackgroundColor3 = Color3.fromRGB(217, 43, 68)
+            label.BackgroundTransparency = 0.1
+            label.TextColor3 = Color3.new(1, 1, 1)
+            label.Font = Enum.Font.GothamBold
+            label.TextScaled = true
+            label.Text = text
+            label.Parent = gui
+
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0, 18)
+            corner.Parent = label
+
+            gui.Parent = playerGui
+            Debris:AddItem(gui, seconds)
+        end
+    end
+end
+
+-- 4. Вспышка салюта
+local function firework(position, amount)
+    local part = Instance.new("Part")
+    part.Name = "Firework"
+    part.Size = Vector3.new(1, 1, 1)
+    part.Transparency = 1
+    part.Anchored = true
+    part.CanCollide = false
+    part.CanTouch = false
+    part.CanQuery = false
+    part.Position = position
+
+    local color = Color3.fromHSV(math.random(), 0.8, 1)
+
+    local sparks = Instance.new("ParticleEmitter")
+    sparks.Color = ColorSequence.new(color)
+    sparks.LightEmission = 1
+    sparks.Size = NumberSequence.new(0.9, 0)
+    sparks.Lifetime = NumberRange.new(1, 1.8)
+    sparks.Speed = NumberRange.new(18, 30)
+    sparks.SpreadAngle = Vector2.new(180, 180)
+    sparks.Acceleration = Vector3.new(0, -12, 0)
+    sparks.Drag = 1.5
+    sparks.Rate = amount
+    sparks.Parent = part
+
+    local flash = Instance.new("PointLight")
+    flash.Color = color
+    flash.Brightness = 4
+    flash.Range = 40
+    flash.Parent = part
+
+    part.Parent = workspace
+
+    task.delay(0.3, function()
+        sparks.Enabled = false
+        flash.Enabled = false
+    end)
+    Debris:AddItem(part, 3)
+end
+
+-- 5. Таблица игроков
+local function getScore(player)
+    local stats = player:FindFirstChild("leaderstats")
+    return stats and stats:FindFirstChild(SCORE_NAME)
+end
+
+local function addPlayer(player)
+    if not player:FindFirstChild("leaderstats") then
+        local stats = Instance.new("Folder")
+        stats.Name = "leaderstats"
+
+        local score = Instance.new("IntValue")
+        score.Name = SCORE_NAME
+        score.Value = 0
+        score.Parent = stats
+
+        stats.Parent = player
+    end
+    updateCounter(player)
+end
+
+-- 6. Победа: поздравление, салют, потом игра начинается заново
+local function win()
+    showMessage("Все подарки найдены! С Новым годом!", 8)
+
+    local finish = os.clock() + RESTART_TIME
+    while os.clock() < finish do
+        for _, player in ipairs(Players:GetPlayers()) do
+            local character = player.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if root then
+                local offset = Vector3.new(math.random(-40, 40), math.random(20, 45), math.random(-40, 40))
+                firework(root.Position + offset, 300)
+            end
+        end
+        task.wait(0.4)
+    end
+
+    for _, gift in ipairs(gifts) do
+        gift.Parent = homes[gift]
+        taken[gift] = false
+    end
+    found = 0
+    for _, player in ipairs(Players:GetPlayers()) do
+        local score = getScore(player)
+        if score then
+            score.Value = 0
+        end
+    end
+    workspace:SetAttribute("GiftsLeft", total)
+    updateAllCounters()
+    showMessage("Подарки снова спрятались. Найди их ещё раз!", 4)
+end
+
+-- 7. Игрок коснулся подарка
+local function collect(gift, hit)
+    if taken[gift] then
+        return
+    end
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local player = character and Players:GetPlayerFromCharacter(character)
+    if not player then
+        return
+    end
+
+    taken[gift] = true
+    found = found + 1
+
+    local position = gift:GetPivot().Position
+    gift.Parent = ServerStorage
+    firework(position, 80)
+
+    local score = getScore(player)
+    if score then
+        score.Value = score.Value + 1
+    end
+
+    workspace:SetAttribute("GiftsLeft", total - found)
+    updateAllCounters()
+
+    if found == total then
+        win()
+    end
+end
+
+-- 8. Готовим подарки: закрепляем и ждём касания
+for _, gift in ipairs(gifts) do
+    homes[gift] = gift.Parent
+    taken[gift] = false
+
+    local parts = gift:GetDescendants()
+    if gift:IsA("BasePart") then
+        table.insert(parts, gift)
+    end
+    for _, part in ipairs(parts) do
+        if part:IsA("BasePart") then
+            part.Anchored = true
+            part.CanCollide = false
+            part.Touched:Connect(function(hit)
+                collect(gift, hit)
+            end)
+        end
+    end
+end
+
+-- 9. Подарки крутятся
+RunService.Heartbeat:Connect(function(dt)
+    for _, gift in ipairs(gifts) do
+        if not taken[gift] then
+            gift:PivotTo(gift:GetPivot() * CFrame.Angles(0, math.rad(90) * dt, 0))
+        end
+    end
+end)
+
+Players.PlayerAdded:Connect(addPlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+    task.spawn(addPlayer, player)
+end
+</script>
+
+<script type="text/plain" id="code-lights">-- ГИРЛЯНДА
+-- Все детали с именем Light мигают разными цветами,
+-- когда собраны все подарки.
+-- Положи этот скрипт в ServerScriptService.
+
+local LIGHT_NAME = "Light"   -- так должны называться лампочки
+local SPEED = 0.4            -- как часто меняется цвет (в секундах)
+
+local colors = {
+    Color3.fromRGB(255, 70, 80),
+    Color3.fromRGB(255, 200, 50),
+    Color3.fromRGB(80, 220, 120),
+    Color3.fromRGB(80, 170, 255),
+    Color3.fromRGB(255, 110, 220),
+}
+
+-- Ищем лампочки на карте
+local lights = {}
+for _, object in ipairs(workspace:GetDescendants()) do
+    if object.Name == LIGHT_NAME and object:IsA("BasePart") then
+        table.insert(lights, object)
+    end
+end
+
+if #lights == 0 then
+    warn("Лампочки не найдены! Назови шарики на ёлке именем " .. LIGHT_NAME)
+end
+
+while true do
+    -- Скрипт Gifts сообщает, сколько подарков осталось найти
+    local giftsLeft = workspace:GetAttribute("GiftsLeft")
+    local isOn = giftsLeft == nil or giftsLeft == 0
+
+    for _, light in ipairs(lights) do
+        if isOn then
+            light.Material = Enum.Material.Neon
+            light.Color = colors[math.random(1, #colors)]
+        else
+            light.Material = Enum.Material.SmoothPlastic
+            light.Color = Color3.fromRGB(80, 85, 95)
+        end
+    end
+
+    task.wait(SPEED)
+end
+</script>
+
+<script type="text/plain" id="code-candy">-- КОНФЕТА-УСКОРИТЕЛЬ
+-- Кто коснётся детали с именем Candy, тот на время
+-- бегает быстрее и прыгает выше.
+-- Положи этот скрипт в ServerScriptService.
+
+local CANDY_NAME = "Candy"   -- так должны называться конфеты
+local BOOST_TIME = 8         -- сколько секунд действует ускорение
+
+local boosted = {}
+
+local function onTouch(hit)
+    local character = hit:FindFirstAncestorOfClass("Model")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or boosted[humanoid] then
+        return
+    end
+
+    boosted[humanoid] = true
+    humanoid.WalkSpeed = 32
+    humanoid.JumpPower = 80
+    humanoid.JumpHeight = 16
+
+    task.wait(BOOST_TIME)
+
+    humanoid.WalkSpeed = 16
+    humanoid.JumpPower = 50
+    humanoid.JumpHeight = 7.2
+    boosted[humanoid] = nil
+end
+
+local count = 0
+for _, object in ipairs(workspace:GetDescendants()) do
+    if object.Name == CANDY_NAME then
+        if object:IsA("BasePart") then
+            object.Touched:Connect(onTouch)
+            count = count + 1
+        end
+        for _, part in ipairs(object:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.Touched:Connect(onTouch)
+                count = count + 1
+            end
+        end
+    end
+end
+
+if count == 0 then
+    warn("Конфеты не найдены! Назови деталь именем " .. CANDY_NAME)
+end
+</script>
+
+<!-- ============ ЛОГИКА СТРАНИЦЫ ============ -->
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'ny-gifts-lesson-v1';
+  var PLAN = [5, 3, 12, 5, 12, 6, 5, 12]; // минуты на каждый шаг
+  var LESSON = 60 * 60;
+  var FX_COLORS = ['#ff5a6e', '#ffc233', '#58d68d', '#4fb2ee', '#ffffff', '#c05be0'];
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var state = { checks: {}, quiz: {}, name: '', elapsed: 0, startedAt: null };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var saved = JSON.parse(raw);
+      if (saved && typeof saved === 'object') {
+        state.checks = saved.checks || {};
+        state.quiz = saved.quiz || {};
+        state.name = saved.name || '';
+        state.elapsed = Number(saved.elapsed) || 0;
+        state.startedAt = saved.startedAt || null;
+      }
+    }
+  } catch (e) { /* хранилище недоступно, работаем без него */ }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* не страшно */ }
+  }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* ---------- Схемы Studio ---------- */
+  document.querySelectorAll('.studio').forEach(function (fig) {
+    var hl = (fig.getAttribute('data-hl') || '').split(',');
+    function on(k) { return hl.indexOf(k) >= 0 ? ' on' : ''; }
+    fig.innerHTML =
+      '<div class="st-frame" role="img" aria-label="Схема окна Roblox Studio">' +
+        '<div class="st-ribbon">' +
+          '<span class="st-btn' + on('part') + '">Part</span>' +
+          '<span class="st-btn' + on('anchor') + '">Anchor</span>' +
+          '<span class="st-btn' + on('toolbox-btn') + '">Toolbox</span>' +
+          '<span class="st-btn' + on('play') + '">Play</span>' +
+        '</div>' +
+        '<div class="st-main">' +
+          '<div class="st-pane' + on('toolbox') + '">Toolbox</div>' +
+          '<div class="st-pane st-view' + on('view') + '">3D-окно</div>' +
+          '<div class="st-right">' +
+            '<div class="st-pane' + on('explorer') + '">Explorer</div>' +
+            '<div class="st-pane' + on('properties') + '">Properties</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<figcaption>' + esc(fig.getAttribute('data-caption') || '') + '</figcaption>';
+  });
+
+  /* ---------- Блоки с кодом ---------- */
+  function copyText(text) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
+    }
+    return Promise.resolve(fallback());
+  }
+
+  document.querySelectorAll('.code').forEach(function (box) {
+    var id = box.getAttribute('data-code');
+    var name = box.getAttribute('data-name');
+    var file = box.getAttribute('data-file');
+    var text = $('code-' + id).textContent.replace(/^\n/, '');
+    var html = text.split('\n').map(function (line) {
+      var i = line.indexOf('--');
+      if (i < 0) { return esc(line); }
+      return esc(line.slice(0, i)) + '<span class="cm">' + esc(line.slice(i)) + '</span>';
+    }).join('\n');
+
+    box.innerHTML =
+      '<div class="code-head">' +
+        '<div class="code-name">' + esc(name) + '<small>Script в ServerScriptService</small></div>' +
+        '<div class="code-actions">' +
+          '<a href="' + file + '" target="_blank" rel="noopener">Открыть текстом</a>' +
+          '<button type="button" class="copy">Скопировать скрипт</button>' +
+        '</div>' +
+      '</div>' +
+      '<pre tabindex="0" aria-label="Код скрипта ' + esc(name) + '"><code>' + html + '</code></pre>' +
+      '<p class="code-status" aria-live="polite"></p>';
+
+    var btn = box.querySelector('.copy');
+    var status = box.querySelector('.code-status');
+    btn.addEventListener('click', function () {
+      copyText(text).then(function (ok) {
+        if (ok) {
+          btn.classList.add('ok');
+          btn.textContent = 'Скопировано!';
+          status.textContent = 'Теперь открой Studio и нажми Ctrl+V в пустом окне скрипта.';
+        } else {
+          status.textContent = 'Не получилось скопировать. Нажми «Открыть текстом», выдели всё (Ctrl+A) и скопируй (Ctrl+C).';
+        }
+        setTimeout(function () {
+          btn.classList.remove('ok');
+          btn.textContent = 'Скопировать скрипт';
+        }, 4000);
+      });
+    });
+  });
+
+  /* ---------- Эффекты: снег и салют ---------- */
+  function makeFx(canvas, flakeCount) {
+    var ctx = canvas.getContext('2d');
+    var w = 0, h = 0, running = false, last = 0;
+    var sparks = [], flakes = [];
+
+    function resize() {
+      var r = canvas.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = r.width; h = r.height;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('load', resize);
+    if (window.ResizeObserver) { new ResizeObserver(resize).observe(canvas); }
+
+    if (flakeCount && !reduceMotion) {
+      for (var i = 0; i < flakeCount; i++) {
+        flakes.push({
+          x: Math.random() * w, y: Math.random() * h,
+          s: 2 + Math.random() * 3, v: 18 + Math.random() * 30, d: Math.random() * 6.28
+        });
+      }
+    }
+
+    function frame(now) {
+      var dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.y += f.v * dt; f.d += dt; f.x += Math.sin(f.d) * 10 * dt;
+        if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
+        ctx.fillRect(f.x, f.y, f.s, f.s);
+      }
+      for (var j = sparks.length - 1; j >= 0; j--) {
+        var s = sparks[j];
+        s.life -= dt;
+        if (s.life <= 0) { sparks.splice(j, 1); continue; }
+        s.vy += 70 * dt; s.vx *= 0.985; s.vy *= 0.985;
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        ctx.globalAlpha = Math.max(0, s.life / s.max);
+        ctx.fillStyle = s.c;
+        ctx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+      }
+      ctx.globalAlpha = 1;
+      if (flakes.length || sparks.length) { requestAnimationFrame(frame); } else { running = false; }
+    }
+    function start() {
+      if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    }
+    if (flakes.length) { start(); }
+
+    return {
+      size: function () { return { w: w, h: h }; },
+      burst: function (x, y, n) {
+        if (reduceMotion) { return; }
+        var c = FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)];
+        for (var i = 0; i < n; i++) {
+          var a = Math.random() * 6.283, sp = 40 + Math.random() * 190, life = 0.7 + Math.random() * 0.9;
+          sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: life, max: life, c: c, size: 3 + Math.random() * 4 });
+        }
+        start();
+      }
+    };
+  }
+
+  function salute(fx, times) {
+    var n = 0;
+    var id = setInterval(function () {
+      var s = fx.size();
+      fx.burst(s.w * (0.1 + 0.8 * Math.random()), s.h * (0.12 + 0.45 * Math.random()), 46);
+      if (++n >= times) { clearInterval(id); }
+    }, 360);
+  }
+
+  var heroCanvas = $('hero-fx');
+  var heroFx = makeFx(heroCanvas, 70);
+  var finishFx = makeFx($('finish-fx'), 0);
+
+  /* ---------- Мини-игра в шапке ---------- */
+  var demo = $('demo');
+  var demoGifts = Array.prototype.slice.call(demo.querySelectorAll('.gift'));
+  var demoCount = $('demo-count');
+  var demoWin = $('demo-win');
+  var demoHint = $('demo-hint');
+  var got = 0;
+
+  function takeGift(g) {
+    if (g.classList.contains('taken')) { return; }
+    var r = g.getBoundingClientRect();
+    var hr = heroCanvas.getBoundingClientRect();
+    g.classList.add('taken');
+    g.setAttribute('tabindex', '-1');
+    got++;
+    demoCount.textContent = got + ' / ' + demoGifts.length;
+    heroFx.burst(r.left + r.width / 2 - hr.left, r.top + r.height / 2 - hr.top, 20);
+    if (got === demoGifts.length) {
+      demo.classList.add('won');
+      demoWin.hidden = false;
+      demoHint.textContent = 'Гирлянда горит. Теперь сделай такую же игру в Roblox Studio.';
+      salute(heroFx, 14);
+    }
+  }
+  demoGifts.forEach(function (g) {
+    g.addEventListener('click', function () { takeGift(g); });
+    g.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); takeGift(g); }
+    });
+  });
+  $('demo-again').addEventListener('click', function () {
+    got = 0;
+    demoGifts.forEach(function (g) { g.classList.remove('taken'); g.setAttribute('tabindex', '0'); });
+    demo.classList.remove('won');
+    demoWin.hidden = true;
+    demoCount.textContent = '0 / ' + demoGifts.length;
+    demoHint.textContent = 'Так работает игра. Найди на картинке 5 подарков и нажми на них.';
+  });
+
+  /* ---------- Шаги, галочки, лампочки ---------- */
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var wasDone = {};
+  var finish = $('finish');
+  var finishUnlocked = false;
+  var ready = false;
+
+  function stepInfo(section) {
+    var boxes = section.querySelectorAll('input[type="checkbox"]');
+    var checked = 0;
+    for (var i = 0; i < boxes.length; i++) { if (boxes[i].checked) { checked++; } }
+    var bonus = section.hasAttribute('data-bonus');
+    return { total: boxes.length, checked: checked, bonus: bonus, done: bonus ? checked > 0 : checked === boxes.length };
+  }
+
+  function refresh() {
+    var score = 0, mainDone = 0;
+    steps.forEach(function (section) {
+      var n = section.getAttribute('data-step');
+      var info = stepInfo(section);
+      var bulb = document.querySelector('.bulb[data-for="' + n + '"]');
+      score += info.checked;
+      section.classList.toggle('done', info.done);
+      bulb.classList.toggle('done', info.done);
+      var status = section.querySelector('.chip.status');
+      if (info.bonus) {
+        status.textContent = info.checked ? 'сделано бонусов: ' + info.checked : 'по желанию';
+      } else {
+        status.textContent = info.done ? 'готово' : info.checked + ' из ' + info.total;
+        if (info.done) { mainDone++; }
+      }
+      if (ready && info.done && !wasDone[n]) {
+        bulb.classList.remove('pop');
+        void bulb.offsetWidth;
+        bulb.classList.add('pop');
+      }
+      wasDone[n] = info.done;
+    });
+    Object.keys(state.quiz).forEach(function (k) { if (state.quiz[k]) { score += 3; } });
+
+    $('score').textContent = score;
+    $('d-score').textContent = score;
+
+    var unlocked = mainDone === 7;
+    finish.classList.toggle('locked', !unlocked);
+    $('finish-lock').textContent = unlocked
+      ? 'Все лампочки горят. Игра готова, диплом твой! Напиши своё имя.'
+      : 'Диплом откроется, когда загорятся все семь лампочек. Сейчас горит ' + mainDone + ' из 7.';
+    if (ready && unlocked && !finishUnlocked) { salute(finishFx, 10); }
+    finishUnlocked = unlocked;
+  }
+
+  document.querySelectorAll('.step input[type="checkbox"]').forEach(function (box) {
+    box.checked = !!state.checks[box.id];
+    box.addEventListener('change', function () {
+      state.checks[box.id] = box.checked;
+      save();
+      refresh();
+    });
+  });
+
+  /* ---------- Викторины ---------- */
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = quiz.getAttribute('data-answer');
+    var fb = quiz.querySelector('.quiz-fb');
+    var buttons = quiz.querySelectorAll('button');
+    function showRight() {
+      buttons.forEach(function (b) {
+        b.classList.remove('wrong');
+        b.classList.toggle('right', b.getAttribute('data-opt') === answer);
+      });
+      fb.textContent = quiz.getAttribute('data-right');
+    }
+    if (state.quiz[quiz.id]) { showRight(); }
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.getAttribute('data-opt') === answer) {
+          state.quiz[quiz.id] = true;
+          save();
+          showRight();
+          refresh();
+        } else if (!state.quiz[quiz.id]) {
+          b.classList.add('wrong');
+          fb.textContent = 'Не совсем. Подумай и попробуй ещё раз.';
+        }
+      });
+    });
+  });
+
+  /* ---------- Диплом ---------- */
+  var nameInput = $('student-name');
+  function showName() { $('d-name').textContent = state.name.trim() || 'Твоё имя'; }
+  nameInput.value = state.name;
+  nameInput.addEventListener('input', function () {
+    state.name = nameInput.value;
+    save();
+    showName();
+  });
+  showName();
+  $('d-date').textContent = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('more-fireworks').addEventListener('click', function () { salute(finishFx, 8); });
+
+  /* ---------- Таймер ---------- */
+  var timerTime = $('timer-time'), timerPlan = $('timer-plan'), timerToggle = $('timer-toggle');
+
+  function elapsedNow() {
+    return state.elapsed + (state.startedAt ? (Date.now() - state.startedAt) / 1000 : 0);
+  }
+  function drawTimer() {
+    var el = elapsedNow();
+    var left = Math.max(0, LESSON - el);
+    var m = Math.floor(left / 60), s = Math.floor(left % 60);
+    timerTime.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    timerToggle.textContent = state.startedAt ? 'Пауза' : (el > 0 ? 'Дальше' : 'Старт');
+
+    var planStep = 0;
+    if (el > 0 && left > 0) {
+      var cum = 0;
+      for (var i = 0; i < PLAN.length; i++) {
+        cum += PLAN[i] * 60;
+        if (el < cum) { planStep = i + 1; break; }
+      }
+    }
+    document.querySelectorAll('.bulb').forEach(function (b) {
+      b.classList.toggle('now', Number(b.getAttribute('data-for')) === planStep);
+    });
+    if (el <= 0) { timerPlan.textContent = 'Таймер урока'; }
+    else if (left <= 0) { timerPlan.textContent = 'Время вышло'; }
+    else { timerPlan.textContent = planStep === 8 ? 'По плану: бонусы' : 'По плану: шаг ' + planStep; }
+  }
+  timerToggle.addEventListener('click', function () {
+    if (state.startedAt) { state.elapsed = elapsedNow(); state.startedAt = null; }
+    else { state.startedAt = Date.now(); }
+    save();
+    drawTimer();
+  });
+  $('timer-reset').addEventListener('click', function () {
+    state.elapsed = 0; state.startedAt = null;
+    save();
+    drawTimer();
+  });
+  setInterval(drawTimer, 500);
+
+  /* ---------- Сброс ---------- */
+  var resetBtn = $('reset'), resetArmed = null;
+  resetBtn.addEventListener('click', function () {
+    if (!resetArmed) {
+      resetBtn.textContent = 'Точно стереть? Нажми ещё раз';
+      resetArmed = setTimeout(function () {
+        resetArmed = null;
+        resetBtn.textContent = 'Стереть все галочки';
+      }, 4000);
+      return;
+    }
+    clearTimeout(resetArmed);
+    resetArmed = null;
+    resetBtn.textContent = 'Стереть все галочки';
+    state.checks = {}; state.quiz = {};
+    save();
+    document.querySelectorAll('.step input[type="checkbox"]').forEach(function (b) { b.checked = false; });
+    document.querySelectorAll('.quiz button').forEach(function (b) { b.classList.remove('right', 'wrong'); });
+    document.querySelectorAll('.quiz-fb').forEach(function (p) { p.textContent = ''; });
+    refresh();
+  });
+
+  refresh();
+  drawTimer();
+  ready = true;
+})();
+</script>
+</body>
+</html>

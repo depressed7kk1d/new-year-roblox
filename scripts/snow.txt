@@ -1,0 +1,65 @@
+-- СНЕГОПАД
+-- Над каждым игроком идёт снег.
+-- Положи этот скрипт в ServerScriptService.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local HEIGHT = 30     -- на какой высоте над игроком появляется снег
+local clouds = {}     -- невидимые тучи, по одной на игрока
+
+local function makeCloud()
+    local cloud = Instance.new("Part")
+    cloud.Name = "SnowCloud"
+    cloud.Size = Vector3.new(80, 1, 80)
+    cloud.Transparency = 1
+    cloud.Anchored = true
+    cloud.CanCollide = false
+    cloud.CanTouch = false
+    cloud.CanQuery = false
+    cloud.Position = Vector3.new(0, HEIGHT, 0)
+
+    local snow = Instance.new("ParticleEmitter")
+    snow.Rate = 250     -- сколько снежинок появляется в секунду
+    snow.Lifetime = NumberRange.new(6, 8)
+    snow.Speed = NumberRange.new(6, 9)
+    snow.SpreadAngle = Vector2.new(12, 12)
+    snow.EmissionDirection = Enum.NormalId.Bottom
+    snow.Size = NumberSequence.new(0.35)
+    snow.Color = ColorSequence.new(Color3.new(1, 1, 1))
+    snow.LightEmission = 0.5
+    snow.Parent = cloud
+
+    cloud.Parent = workspace
+    return cloud
+end
+
+local function addPlayer(player)
+    if not clouds[player] then
+        clouds[player] = makeCloud()
+    end
+end
+
+local function removePlayer(player)
+    if clouds[player] then
+        clouds[player]:Destroy()
+        clouds[player] = nil
+    end
+end
+
+Players.PlayerAdded:Connect(addPlayer)
+Players.PlayerRemoving:Connect(removePlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+    addPlayer(player)
+end
+
+-- Туча всё время летит над игроком
+RunService.Heartbeat:Connect(function()
+    for player, cloud in pairs(clouds) do
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if root then
+            cloud.Position = root.Position + Vector3.new(0, HEIGHT, 0)
+        end
+    end
+end)

@@ -1,0 +1,45 @@
+-- ГИРЛЯНДА
+-- Все детали с именем Light мигают разными цветами,
+-- когда собраны все подарки.
+-- Положи этот скрипт в ServerScriptService.
+
+local LIGHT_NAME = "Light"   -- так должны называться лампочки
+local SPEED = 0.4            -- как часто меняется цвет (в секундах)
+
+local colors = {
+    Color3.fromRGB(255, 70, 80),
+    Color3.fromRGB(255, 200, 50),
+    Color3.fromRGB(80, 220, 120),
+    Color3.fromRGB(80, 170, 255),
+    Color3.fromRGB(255, 110, 220),
+}
+
+-- Ищем лампочки на карте
+local lights = {}
+for _, object in ipairs(workspace:GetDescendants()) do
+    if object.Name == LIGHT_NAME and object:IsA("BasePart") then
+        table.insert(lights, object)
+    end
+end
+
+if #lights == 0 then
+    warn("Лампочки не найдены! Назови шарики на ёлке именем " .. LIGHT_NAME)
+end
+
+while true do
+    -- Скрипт Gifts сообщает, сколько подарков осталось найти
+    local giftsLeft = workspace:GetAttribute("GiftsLeft")
+    local isOn = giftsLeft == nil or giftsLeft == 0
+
+    for _, light in ipairs(lights) do
+        if isOn then
+            light.Material = Enum.Material.Neon
+            light.Color = colors[math.random(1, #colors)]
+        else
+            light.Material = Enum.Material.SmoothPlastic
+            light.Color = Color3.fromRGB(80, 85, 95)
+        end
+    end
+
+    task.wait(SPEED)
+end
